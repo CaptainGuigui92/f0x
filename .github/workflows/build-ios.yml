@@ -19,7 +19,7 @@ jobs:
       - name: Fetch ios.toolchain.cmake
         run: |
           mkdir -p build/f0x-ios-device/_deps/iostoolchain-src
-          curl -L https://githubusercontent.com \
+          curl -L https://raw.githubusercontent.com/leetal/ios-cmake/06465b27698424cf4a04a5ca4904d50a3c966c45/ios.toolchain.cmake \
             -o build/f0x-ios-device/_deps/iostoolchain-src/ios.toolchain.cmake
 
       - name: Configure CMake for iOS
