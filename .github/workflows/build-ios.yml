@@ -1,0 +1,59 @@
+name: Build F0X iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install cmake ninja python
+
+      - name: Setup upstream sources
+        run: ./scripts/setup-sources.sh
+
+      - name: Fetch ios.toolchain.cmake
+        run: |
+          mkdir -p build/f0x-ios-device/_deps/iostoolchain-src
+          curl -L https://githubusercontent.com \
+            -o build/f0x-ios-device/_deps/iostoolchain-src/ios.toolchain.cmake
+
+      - name: Configure CMake for iOS
+        run: |
+          cmake -S ref/G-Diffuser -B build/f0x-ios-device -G Xcode \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/build/f0x-ios-device/_deps/iostoolchain-src/ios.toolchain.cmake" \
+            -DPLATFORM=OS64 \
+            -DDEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DGDX_EXPANSION_KIT=OFF \
+            -DGDX_INPROCESS_TORCH=ON
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project build/f0x-ios-device/GDiffuser.xcodeproj \
+            -scheme G-Diffuser \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          if [ -f "./scripts/package-ios.sh" ]; then
+            ./scripts/package-ios.sh
+          else
+            mkdir -p build/Payload
+            cp -r build/f0x-ios-device/Release-iphoneos/*.app build/Payload/
+            cd build && zip -r F0X.ipa Payload
+          fi
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: F0X-iOS-IPA
+          path: "**/*.ipa"
